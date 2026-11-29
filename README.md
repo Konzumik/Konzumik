@@ -10,14 +10,14 @@ Everything here runs on my machine every day.
 <table>
 <tr>
 <td width="50%" valign="top">
-<a href="https://github.com/Konzumik/dotahelper"><img src="https://raw.githubusercontent.com/Konzumik/dotahelper/main/docs/hero.png" alt="dotahelper"></a>
+<a href="https://github.com/Konzumik/dotahelper"><img src="https://raw.githubusercontent.com/Konzumik/dotahelper/HEAD/docs/hero.png" alt="dotahelper"></a>
 
 **[dotahelper](https://github.com/Konzumik/dotahelper)** · Python<br>
 Dota 2 overlay: farm route on the real map with paths around the trees, stacks, pulls, idle watch and a
 post-match report. Official Game State Integration only.
 </td>
 <td width="50%" valign="top">
-<a href="https://github.com/Konzumik/coda"><img src="https://raw.githubusercontent.com/Konzumik/coda/main/docs/hero.png" alt="coda"></a>
+<a href="https://github.com/Konzumik/coda"><img src="https://raw.githubusercontent.com/Konzumik/coda/HEAD/docs/hero.png" alt="coda"></a>
 
 **[coda](https://github.com/Konzumik/coda)** · Rust<br>
 Terminal audio visualizer for Kitty, painted in the colors of the album art of whatever is playing.
@@ -25,13 +25,13 @@ Terminal audio visualizer for Kitty, painted in the colors of the album art of w
 </tr>
 <tr>
 <td width="50%" valign="top">
-<a href="https://github.com/Konzumik/speedo"><img src="https://raw.githubusercontent.com/Konzumik/speedo/main/docs/hero.png" alt="speedo"></a>
+<a href="https://github.com/Konzumik/speedo"><img src="https://raw.githubusercontent.com/Konzumik/speedo/HEAD/docs/hero.png" alt="speedo"></a>
 
 **[speedo](https://github.com/Konzumik/speedo)** · Go<br>
 Internet speed test in the terminal: a speedometer gauge, big digits and a live graph.
 </td>
 <td width="50%" valign="top">
-<a href="https://github.com/Konzumik/soundpad-linux"><img src="https://raw.githubusercontent.com/Konzumik/soundpad-linux/main/docs/hero.png" alt="soundpad-linux"></a>
+<a href="https://github.com/Konzumik/soundpad-linux"><img src="https://raw.githubusercontent.com/Konzumik/soundpad-linux/HEAD/docs/hero.png" alt="soundpad-linux"></a>
 
 **[soundpad-linux](https://github.com/Konzumik/soundpad-linux)** · Rust<br>
 Native soundboard for Linux: plays sounds into a virtual microphone for Discord and games, with hotkeys.
