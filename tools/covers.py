@@ -9,7 +9,8 @@ Google Sans Flex with rounded terminals.
 
 Materials: coda_sheet.png (coda's examples/snapshot sheet, cover: Buckshot & fakemink — Fever),
 speedo.png (last frame of speedo's docs/demo.gif), soundpad.png (soundpad-linux docs/screenshot.png),
-voorheez.png (cover of Ghost Mountain — VOORHEEZ, for the Discord card). coda's seed is the cover's
+voorheez.png (cover of Ghost Mountain — VOORHEEZ, for the Discord card). moeclock's digits come from that
+repo's tools/fetch-theme.py (tools/themes/, never committed). coda's seed is the cover's
 most colorful prominent color. The dotahelper radar is drawn by
 dotahelper's own tools/preview.py. Writes <name>-light.png / <name>-dark.png for every cover and
 banner-light.png / banner-dark.png.
@@ -369,6 +370,189 @@ def discord_visual(cover_art):
     return draw
 
 
+def _pil_surface(img):
+    """PIL RGBA → cairo ARGB32 (premultiplied)."""
+    w, h = img.size
+    stride = cairo.ImageSurface.format_stride_for_width(cairo.FORMAT_ARGB32, w)
+    px = bytearray(img.convert("RGBA").convert("RGBa").tobytes("raw", "BGRa", stride))
+    return cairo.ImageSurface.create_for_data(px, cairo.FORMAT_ARGB32, w, h, stride)
+
+
+def moe_digits(theme):
+    """First frames of a Moe-Counter theme, fetched by moeclock's tools/fetch-theme.py (not stored here)."""
+    from PIL import Image
+    folder = HOME / "Документы" / "moeclock" / "tools" / "themes" / theme
+    out = []
+    for d in range(10):
+        path = next(folder.glob(f"{d}.*"))
+        im = Image.open(path)
+        im.seek(0)
+        out.append(_pil_surface(im))
+    return out
+
+
+def moe_colon(h, scale=1):
+    """The widget's pixel colon: white squares with a dark rim."""
+    dot = max(2, round(h * 0.11))
+    pad = 2 * scale
+    w = dot * 2 + pad * 2
+    sub = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+    c = cairo.Context(sub)
+    left = dot // 2 + pad
+    for y in (round(h * 0.33), round(h * 0.62)):
+        c.rectangle(left - pad, y - pad, dot + 2 * pad, dot + 2 * pad)
+        c.set_source_rgba(0, 0, 0, 170 / 255)
+        c.fill()
+        c.rectangle(left, y, dot, dot)
+        c.set_source_rgb(1, 1, 1)
+        c.fill()
+    return sub
+
+
+def moe_row(cr, digits, time, x, y, height, colon=True):
+    """Draws `time` in a theme with its bottoms on one line; nearest-neighbour when enlarging. Returns the width."""
+    th = max(d.get_height() for d in digits)
+    k = height / th
+    cx = x
+    parts = [digits[int(c)] for c in time]
+    if colon:
+        parts.insert(2, moe_colon(th))
+    for img in parts:
+        cr.save()
+        cr.translate(cx, y + height - img.get_height() * k)
+        cr.scale(k, k)
+        cr.set_source_surface(img, 0, 0)
+        cr.get_source().set_filter(cairo.FILTER_NEAREST if k >= 1 else cairo.FILTER_GOOD)
+        cr.paint()
+        cr.restore()
+        cx += img.get_width() * k
+    return cx - x
+
+
+def moe_width(digits, time, height, colon=True):
+    th = max(d.get_height() for d in digits)
+    w = sum(digits[int(c)].get_width() for c in time) + (moe_colon(th).get_width() if colon else 0)
+    return w * height / th
+
+
+def moe_icon(cr, x, y, size):
+    """moeclock's own launcher icon (tools/make-icon.py in that repo): a cat-eared sign with a pixel 0."""
+    sys.path.insert(0, str(HOME / "Документы" / "moeclock" / "tools"))
+    import importlib
+    icon = importlib.import_module("make-icon")
+    rows = icon.grid()
+    m3.shape_path(cr, "circle", x, y, size)
+    cr.set_source_rgb(*[int(icon.BACKGROUND[i:i + 2], 16) / 255 for i in (3, 5, 7)])
+    cr.fill()
+    k = size / 72  # the visible 72 dp of the 108 dp adaptive icon
+    ox, oy = x + (size - len(rows[0]) * icon.PX * k) / 2, y + (size - len(rows) * icon.PX * k) / 2
+    for key, rx, ry, n in icon.runs(rows, set(icon.COLORS)):
+        c = icon.COLORS[key]
+        cr.rectangle(ox + rx * icon.PX * k, oy + ry * icon.PX * k, n * icon.PX * k + 0.5, icon.PX * k + 0.5)
+        cr.set_source_rgb(*[int(c[i:i + 2], 16) / 255 for i in (3, 5, 7)])
+        cr.fill()
+
+
+def moeclock_visual():
+    """A phone with the widget on its home screen, and the theme picker next to it."""
+    main = moe_digits("original-new")
+    tiles = [("original-new", main), ("nixietube-1", moe_digits("nixietube-1")),
+             ("minecraft", moe_digits("minecraft")), ("capoo-1", moe_digits("capoo-1")),
+             ("normal-2", moe_digits("normal-2")), ("kasuterura-1", moe_digits("kasuterura-1"))]
+
+    def draw(cr, x, y, w, h, sc):
+        m3.rrect(cr, x, y, w, h, 28)
+        fill(cr, sc.surface_container_highest)
+        cr.save()
+        m3.rrect(cr, x, y, w, h, 28)
+        cr.clip()
+        # The phone runs off the bottom of the card.
+        pw, px, py = 372, x + 34, y + 34
+        m3.rrect(cr, px - 10, py - 10, pw + 20, h + 80, 58)
+        fill(cr, (0.09, 0.09, 0.1))
+        m3.rrect(cr, px, py, pw, h + 60, 48)
+        cr.save()
+        cr.clip()
+        g = cairo.LinearGradient(px, py, px + pw * 0.6, py + h)
+        # a mid-dark "wallpaper" in both themes, so the white date and the colon read on it
+        tones = (sc.tertiary, sc.primary, sc.secondary) if not sc.dark else \
+            (sc.tertiary_container, sc.primary_container, sc.secondary_container)
+        for stop, c in zip((0, 0.55, 1), tones):
+            g.add_color_stop_rgb(stop, *c)
+        cr.set_source(g)
+        cr.paint()
+        m3.shape_path(cr, "cookie9", px + pw - 170, py + 300, 300, rotate=14)
+        fill(cr, (1, 1, 1), 0.10)
+        m3.shape_path(cr, "flower", px - 90, py + 470, 220, rotate=-10)
+        fill(cr, (0, 0, 0), 0.10)
+        white = (1, 1, 1)
+        m3.text(cr, px + 30, py + 20, "12:34", 17, white, wght=620)
+        cr.arc(px + pw / 2, py + 30, 9, 0, 2 * math.pi)
+        fill(cr, (0.05, 0.05, 0.06))
+        for i in range(3):
+            m3.rrect(cr, px + pw - 92 + i * 22, py + 22, 14, 14, 4)
+            fill(cr, white, 0.9)
+        # The widget: date and the time at 1:1 (the digits are pixel art).
+        dw = moe_width(main, "1234", 150)
+        wx = px + (pw - dw) / 2
+        tw, _ = m3.measure(cr, "Fri, 5 Dec", 24, wght=560)
+        cr.save()
+        cr.translate(1, 2)
+        m3.text(cr, px + (pw - tw) / 2, py + 86, "Fri, 5 Dec", 24, (0, 0, 0), wght=560)
+        cr.restore()
+        m3.text(cr, px + (pw - tw) / 2, py + 86, "Fri, 5 Dec", 24, white, wght=560)
+        moe_row(cr, main, "1234", wx, py + 128, 150)
+        # Home screen icons; ours is in the dock.
+        iy = py + 336
+        for row in range(2):
+            for col in range(4):
+                ix = px + 34 + col * 80
+                m3.shape_path(cr, "circle", ix, iy + row * 88, 58)
+                fill(cr, white, 0.28 if (row + col) % 2 else 0.2)
+        dy = py + 520
+        m3.rrect(cr, px + 16, dy, pw - 32, 92, 46)
+        fill(cr, white, 0.24)
+        for col in range(4):
+            ix = px + 38 + col * 80
+            if col == 1:
+                moe_icon(cr, ix, dy + 17, 58)
+            else:
+                m3.shape_path(cr, "circle", ix, dy + 17, 58)
+                fill(cr, white, 0.45)
+        cr.restore()
+
+        # Theme picker: tiles like the app's, the selected one outlined.
+        gx = px + pw + 40
+        gw = x + w - 28 - gx
+        cols, rows = 2, 3
+        gap = 16
+        tw_, th_ = (gw - gap) / cols, (h - 56 - gap * (rows - 1)) / rows
+        for i, (name, digits) in enumerate(tiles):
+            tx = gx + (i % cols) * (tw_ + gap)
+            ty = y + 28 + (i // cols) * (th_ + gap)
+            sel = i == 0
+            m3.rrect(cr, tx, ty, tw_, th_, 24)
+            fill(cr, sc.secondary_container if sel else sc.surface_container_low)
+            if sel:
+                m3.rrect(cr, tx + 1.5, ty + 1.5, tw_ - 3, th_ - 3, 22.5)
+                cr.set_source_rgb(*sc.secondary)
+                cr.set_line_width(3)
+                cr.stroke()
+            box_h = th_ - 66
+            dh = min(box_h, box_h * (tw_ - 36) / moe_width(digits, "1234", box_h, colon=False))
+            dw = moe_width(digits, "1234", dh, colon=False)
+            moe_row(cr, digits, "1234", tx + (tw_ - dw) / 2, ty + 16 + (box_h - dh) / 2, dh, colon=False)
+            fg = sc.on_secondary_container if sel else sc.on_surface
+            lx = tx + 18
+            if sel:
+                m3.shape_path(cr, "cookie9", lx, ty + th_ - 40, 22)
+                fill(cr, sc.secondary)
+                lx += 30
+            m3.text(cr, lx, ty + th_ - 42, name, 19, fg, wght=600, rond=100)
+        cr.restore()
+    return draw
+
+
 # ─────────────────────────────────────────────────────────────── projects
 
 def projects(mat):
@@ -379,6 +563,12 @@ def projects(mat):
              features=["custom activity, buttons and presets", "the track you play, with cover and links",
                        "live preview of what friends will see", "tile in Quick Settings, back after reboot"],
              stack=["Kotlin", "Jetpack Compose"], visual=discord_visual(mat / "voorheez.png")),
+        dict(slug="moeclock", name="moe clock", seed="#D94B7B", kind="Android widget",
+             shape="cookie9", accent="heart", rotate=8,
+             tagline="a clock widget in Moe-Counter digits",
+             features=["58 digit themes, animated ones play", "two themes, a tap on the widget switches",
+                       "Material 3 Expressive app, dynamic colour", "lock screen and AOD via a Magisk module"],
+             stack=["Kotlin", "Jetpack Compose", "App widget"], visual=moeclock_visual()),
         dict(slug="dotahelper", name="dotahelper", seed="#C23B22", kind="Dota 2 overlay",
              shape="sunny", accent="cookie6",
              tagline="tells you where to farm next, when to stack and when to pull",

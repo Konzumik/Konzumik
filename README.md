@@ -63,6 +63,16 @@ Internet speed test in the terminal: a speedometer gauge, big digits and a live 
 **[soundpad-linux](https://github.com/Konzumik/soundpad-linux)** · Rust<br>
 Native soundboard for Linux: plays sounds into a virtual microphone for Discord and games, with hotkeys.
 </td>
+<td width="50%" valign="top">
+<a href="https://github.com/Konzumik/moeclock"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Konzumik/moeclock/HEAD/docs/hero-dark.png">
+  <img src="https://raw.githubusercontent.com/Konzumik/moeclock/HEAD/docs/hero-light.png" alt="moeclock">
+</picture></a>
+
+**[moeclock](https://github.com/Konzumik/moeclock)** · Kotlin<br>
+Android clock widget in Moe-Counter digits: 58 themes, animated ones play, a tap switches between two.
+Optional lock screen digits for Evolution X.
+</td>
 </tr>
 </table>
 
@@ -97,6 +107,8 @@ Contributed to [Strawberry Music Player](https://github.com/strawberrymusicplaye
 - **[speedo](https://github.com/Konzumik/speedo)** — спидтест в терминале: спидометр, крупные цифры, живой график.
 - **[soundpad-linux](https://github.com/Konzumik/soundpad-linux)** — саундпад для Linux: звуки в виртуальный
   микрофон для Discord и игр, хоткеи.
+- **[moeclock](https://github.com/Konzumik/moeclock)** — виджет часов для Android цифрами Moe-Counter: 58 тем,
+  анимированные шевелятся, тап переключает две темы. По желанию — такие же цифры на экране блокировки Evolution X.
 
 Всё здесь сделано вместе с [Claude Code](https://claude.com/claude-code) — ИИ-агентом Anthropic для
 программирования. Идея, как это должно выглядеть и ощущаться, проверка в деле и честность — на мне;
