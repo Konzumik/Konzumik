@@ -1,8 +1,11 @@
 <p align="center">
-  <img src="docs/banner.png" alt="konzumik — tools for my Linux desktop and the games I play" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.png">
+    <img src="docs/banner-light.png" alt="konzumik — tools for my Linux desktop, my phone and the games I play" width="100%">
+  </picture>
 </p>
 
-I make small, polished tools for my own Linux setup — Fedora + Hyprland — and for the games I play.
+I make small, polished tools for my own Linux setup — Fedora + Hyprland — for my phone and for the games I play.
 Everything here runs on my machine every day.
 
 ## Projects
@@ -10,28 +13,52 @@ Everything here runs on my machine every day.
 <table>
 <tr>
 <td width="50%" valign="top">
-<a href="https://github.com/Konzumik/dotahelper"><img src="https://raw.githubusercontent.com/Konzumik/dotahelper/HEAD/docs/hero.png" alt="dotahelper"></a>
+<a href="https://github.com/Konzumik/discord-rpc-android"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Konzumik/discord-rpc-android/HEAD/docs/hero-dark.png">
+  <img src="https://raw.githubusercontent.com/Konzumik/discord-rpc-android/HEAD/docs/hero-light.png" alt="discord-rpc-android">
+</picture></a>
+
+**[discord-rpc-android](https://github.com/Konzumik/discord-rpc-android)** · Kotlin<br>
+Discord Rich Presence from an Android phone: a custom activity with presets, or the track that's
+playing, with its cover and clickable links.
+</td>
+<td width="50%" valign="top">
+<a href="https://github.com/Konzumik/dotahelper"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Konzumik/dotahelper/HEAD/docs/hero-dark.png">
+  <img src="https://raw.githubusercontent.com/Konzumik/dotahelper/HEAD/docs/hero-light.png" alt="dotahelper">
+</picture></a>
 
 **[dotahelper](https://github.com/Konzumik/dotahelper)** · Python<br>
 Dota 2 overlay: farm route on the real map with paths around the trees, stacks, pulls, idle watch and a
 post-match report. Official Game State Integration only.
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top">
-<a href="https://github.com/Konzumik/coda"><img src="https://raw.githubusercontent.com/Konzumik/coda/HEAD/docs/hero.png" alt="coda"></a>
+<a href="https://github.com/Konzumik/coda"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Konzumik/coda/HEAD/docs/hero-dark.png">
+  <img src="https://raw.githubusercontent.com/Konzumik/coda/HEAD/docs/hero-light.png" alt="coda">
+</picture></a>
 
 **[coda](https://github.com/Konzumik/coda)** · Rust<br>
 Terminal audio visualizer for Kitty, painted in the colors of the album art of whatever is playing.
 </td>
-</tr>
-<tr>
 <td width="50%" valign="top">
-<a href="https://github.com/Konzumik/speedo"><img src="https://raw.githubusercontent.com/Konzumik/speedo/HEAD/docs/hero.png" alt="speedo"></a>
+<a href="https://github.com/Konzumik/speedo"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Konzumik/speedo/HEAD/docs/hero-dark.png">
+  <img src="https://raw.githubusercontent.com/Konzumik/speedo/HEAD/docs/hero-light.png" alt="speedo">
+</picture></a>
 
 **[speedo](https://github.com/Konzumik/speedo)** · Go<br>
 Internet speed test in the terminal: a speedometer gauge, big digits and a live graph.
 </td>
+</tr>
+<tr>
 <td width="50%" valign="top">
-<a href="https://github.com/Konzumik/soundpad-linux"><img src="https://raw.githubusercontent.com/Konzumik/soundpad-linux/HEAD/docs/hero.png" alt="soundpad-linux"></a>
+<a href="https://github.com/Konzumik/soundpad-linux"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Konzumik/soundpad-linux/HEAD/docs/hero-dark.png">
+  <img src="https://raw.githubusercontent.com/Konzumik/soundpad-linux/HEAD/docs/hero-light.png" alt="soundpad-linux">
+</picture></a>
 
 **[soundpad-linux](https://github.com/Konzumik/soundpad-linux)** · Rust<br>
 Native soundboard for Linux: plays sounds into a virtual microphone for Discord and games, with hotkeys.
@@ -45,7 +72,11 @@ Everything here is made together with [Claude Code](https://claude.com/claude-co
 agent. I come up with the idea, decide how it should look and feel, test it in real use and keep it honest;
 Claude writes most of the code with me and digs through docs and game files.
 
-Covers for all projects are drawn by [`tools/covers.py`](tools/covers.py) in the style of my desktop theme.
+Covers for all projects are drawn by [`tools/covers.py`](tools/covers.py) in Material 3 Expressive style: each
+project's colors come from one seed color through Material's dynamic color (HCT, ported from
+[material-color-utilities](https://github.com/material-foundation/material-color-utilities)), shapes from the
+M3 Expressive shape library, type in [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+Flex).
+Light and dark versions follow your GitHub theme.
 
 ## Elsewhere
 
@@ -55,9 +86,11 @@ Contributed to [Strawberry Music Player](https://github.com/strawberrymusicplaye
 <details>
 <summary>По-русски</summary>
 
-Делаю небольшие, вылизанные инструменты для своего Linux — Fedora + Hyprland — и для игр, в которые играю.
+Делаю небольшие, вылизанные инструменты для своего Linux — Fedora + Hyprland, для телефона и для игр, в которые играю.
 Всё здесь каждый день работает у меня на машине.
 
+- **[discord-rpc-android](https://github.com/Konzumik/discord-rpc-android)** — статус Discord с телефона: своя
+  активность с пресетами или трек, который играет, с обложкой и кликабельными ссылками.
 - **[dotahelper](https://github.com/Konzumik/dotahelper)** — оверлей для Dota 2: маршрут фарма по настоящей
   карте в обход леса, стаки, отводы, сторож простоя и разбор после матча. Только официальный GSI.
 - **[coda](https://github.com/Konzumik/coda)** — визуализатор звука для Kitty в цветах обложки текущего трека.

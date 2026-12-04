@@ -1,219 +1,264 @@
-"""Обложки README всех проектов и визитки — в стиле темы cyberpunk konzumik (как его новая вкладка
-Firefox и hyprlock): фон 0a0d10, сетка 48px еле видная, снизу красноватый тон, затемнение по краям,
-тонкие красные HUD-уголки со срезом и рисками, один жёлтый квадратик, шрифт Tektur, срезанные углы,
-красный интерфейс, циан — выделение, жёлтый — редко. Без свечения.
+"""README covers for every project and the profile banner, in Material 3 Expressive style.
 
-    LD_PRELOAD=…/libgtk4-layer-shell.so.0 python3 tools/covers.py <папка-с-материалами> <папка-вывода>
+Each project gets its own seed color; tools/m3.py turns it into a dynamic color scheme (as Android
+does from a wallpaper or album art), in a light and a dark version. GitHub shows the one that matches
+the reader's theme through <picture>. Shapes come from the M3 Expressive shape library, type is
+Google Sans Flex with rounded terminals.
 
-Материалы: coda_sheet.png (лист кадров examples/snapshot coda), speedo.png (кадр демо speedo),
-soundpad.png (скриншот окна soundpad). Радар dotahelper рисуется его же кодом."""
+    LD_PRELOAD=/usr/lib64/libgtk4-layer-shell.so.0 python3 tools/covers.py <materials> <out>
+
+Materials: coda_sheet.png (coda's examples/snapshot sheet), speedo.png (last frame of speedo's
+docs/demo.gif), soundpad.png (soundpad-linux docs/screenshot.png). The dotahelper radar is drawn by
+dotahelper's own tools/preview.py. Writes <name>-light.png / <name>-dark.png for every cover and
+banner-light.png / banner-dark.png.
+"""
 import math
 import pathlib
 import sys
 
-import cairo
-import gi
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+import m3  # noqa: E402
+import cairo  # noqa: E402
 
-gi.require_version("Pango", "1.0")
-gi.require_version("PangoCairo", "1.0")
-from gi.repository import Pango, PangoCairo  # noqa: E402
-
-BG = (0x0a / 255, 0x0d / 255, 0x10 / 255)
-SURF = (0x11 / 255, 0x16 / 255, 0x1b / 255)
-RED = (1, 0x3b / 255, 0x4e / 255)
-RED_DIM = (0x5a / 255, 0x16 / 255, 0x20 / 255)
-CYAN = (0x5e / 255, 0xf6 / 255, 1)
-YELLOW = (0xfc / 255, 0xee / 255, 0x0a / 255)
-TEXT = (0xd7 / 255, 0xe6 / 255, 0xe8 / 255)
-MUTED = (0x5d / 255, 0x6b / 255, 0x70 / 255)
 HOME = pathlib.Path.home()
+W, H = 1600, 800
 
 
-def hexc(rgb):
-    return "#%02x%02x%02x" % tuple(round(v * 255) for v in rgb)
+# ─────────────────────────────────────────────────────────────── building blocks
 
-
-def text(cr, x, y, markup, size, rgb=TEXT, font="Tektur", spacing=0, weight=""):
-    lay = PangoCairo.create_layout(cr)
-    lay.set_font_description(Pango.FontDescription.from_string(f"{font} {weight} {size}px"))
-    if spacing:
-        markup = f"<span letter_spacing='{int(spacing * 1024)}'>{markup}</span>"
-    lay.set_markup(markup, -1)
-    cr.move_to(x, y)
-    cr.set_source_rgb(*rgb)
-    PangoCairo.show_layout(cr, lay)
-    return lay.get_pixel_size()
-
-
-def chamfer(cr, x, y, w, h, c):
-    """Прямоугольник со срезанными правым верхним и левым нижним углами."""
-    cr.new_path()
-    cr.move_to(x, y)
-    cr.line_to(x + w - c, y)
-    cr.line_to(x + w, y + c)
-    cr.line_to(x + w, y + h)
-    cr.line_to(x + c, y + h)
-    cr.line_to(x, y + h - c)
-    cr.close_path()
-
-
-def background(cr, w, h):
-    cr.set_source_rgb(*BG)
-    cr.paint()
-    cr.set_source_rgba(*TEXT, 0.035)  # сетка 48px
-    for i in range(0, w, 48):
-        cr.rectangle(i, 0, 1, h)
-    for i in range(0, h, 48):
-        cr.rectangle(0, i, w, 1)
+def fill(cr, rgb, alpha=1.0):
+    cr.set_source_rgba(*rgb, alpha)
     cr.fill()
-    g = cairo.LinearGradient(0, h * 0.45, 0, h)  # снизу красноватый тон
-    g.add_color_stop_rgba(0, *RED, 0)
-    g.add_color_stop_rgba(1, *RED, 0.09)
-    cr.set_source(g)
-    cr.paint()
-    v = cairo.RadialGradient(w / 2, h / 2, min(w, h) * 0.35, w / 2, h / 2, max(w, h) * 0.75)  # затемнение по краям
-    v.add_color_stop_rgba(0, 0, 0, 0, 0)
-    v.add_color_stop_rgba(1, 0, 0, 0, 0.55)
-    cr.set_source(v)
-    cr.paint()
 
 
-def hud_corners(cr, w, h, off=20, size=120, cut=14):
-    """Тонкие красные уголки со срезом и рисками в углах кадра; жёлтый квадратик — только слева сверху."""
-    cr.set_line_width(1.5)
-    cr.set_source_rgb(*RED)
-    for sx, sy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
-        ox = off if sx > 0 else w - off
-        oy = off if sy > 0 else h - off
-        cr.new_path()
-        cr.move_to(ox + sx * size, oy)
-        cr.line_to(ox + sx * cut, oy)
-        cr.line_to(ox, oy + sy * cut)
-        cr.line_to(ox, oy + sy * size)
+def chip(cr, x, y, label, sc, style="outlined", size=19, icon=None):
+    """M3 chip: pill, 48 px tall. Styles: outlined, tonal (secondary container), tertiary, primary."""
+    h = 48
+    pad = 22
+    icon_w = 30 if icon else 0
+    tw, th = m3.measure(cr, label, size, wght=560, rond=100)
+    w = tw + 2 * pad + icon_w
+    m3.rrect(cr, x, y, w, h, h / 2)
+    colors = {
+        "outlined": (None, sc.on_surface_variant),
+        "tonal": (sc.secondary_container, sc.on_secondary_container),
+        "tertiary": (sc.tertiary_container, sc.on_tertiary_container),
+        "primary": (sc.primary, sc.on_primary),
+    }
+    bg, fg = colors[style]
+    if bg is None:
+        cr.set_source_rgb(*sc.outline_variant)
+        cr.set_line_width(2)
         cr.stroke()
-        for k in (1, 2, 3):  # риски
-            cr.move_to(ox + sx * (cut + 14 * k + 16), oy + sy * 4)
-            cr.line_to(ox + sx * (cut + 14 * k + 16), oy + sy * 9)
-            cr.move_to(ox + sx * 4, oy + sy * (cut + 14 * k + 16))
-            cr.line_to(ox + sx * 9, oy + sy * (cut + 14 * k + 16))
-        cr.stroke()
-    cr.set_source_rgb(*YELLOW)
-    cr.rectangle(off + 8, off + 8, 7, 7)
-    cr.fill()
+    else:
+        fill(cr, bg)
+    if icon:
+        m3.shape_path(cr, icon, x + pad - 4, y + (h - 24) / 2, 24)
+        fill(cr, fg)
+    m3.text(cr, x + pad + icon_w, y + (h - th) / 2, label, size, fg, wght=560, rond=100)
+    return w
 
 
-def frame(cr, x, y, w, h, label, cut=18):
-    """Рамка под картинку проекта: подложка, тонкая линия, красный отрезок у среза, ярлык сверху."""
-    chamfer(cr, x, y, w, h, cut)
-    cr.set_source_rgba(*SURF, 0.85)
-    cr.fill_preserve()
-    cr.set_source_rgb(*RED_DIM)
-    cr.set_line_width(1)
-    cr.stroke()
-    cr.set_source_rgb(*RED)
-    cr.set_line_width(2)
-    cr.move_to(x + w - cut - 70, y)
-    cr.line_to(x + w - cut, y)
-    cr.line_to(x + w, y + cut)
-    cr.line_to(x + w, y + cut + 70)
-    cr.stroke()
-    cr.rectangle(x, y - 26, 8, 8)
-    cr.set_source_rgb(*RED)
-    cr.fill()
-    text(cr, x + 16, y - 33, label, 13, RED, spacing=2.5, weight="SemiBold")
+def chips(cr, x, y, items, sc, max_w, gap=10):
+    """Lays out [(label, style, icon)] left to right, wrapping; returns the bottom y."""
+    cx, cy = x, y
+    for label, style, icon in items:
+        tw, _ = m3.measure(cr, label, 19, wght=560, rond=100)
+        w = tw + 44 + (30 if icon else 0)
+        if cx > x and cx + w > x + max_w:
+            cx, cy = x, cy + 48 + gap
+        cx += chip(cr, cx, cy, label, sc, style, icon=icon) + gap
+    return cy + 48
 
 
-def place(cr, img, x, y, w, h, pad=14):
-    """Вписать картинку в рамку с отступом, по центру, без искажений."""
-    iw, ih = img.get_width(), img.get_height()
-    k = min((w - 2 * pad) / iw, (h - 2 * pad) / ih)
+def image_in(cr, img, x, y, w, h, r, mode="fit", bg=None, align=(0.5, 0.5)):
+    """Paints a cairo surface into a rounded box: `fit` (whole picture on `bg`) or `cover` (crops)."""
+    m3.rrect(cr, x, y, w, h, r)
     cr.save()
-    cr.translate(x + (w - iw * k) / 2, y + (h - ih * k) / 2)
+    cr.clip()
+    if bg is not None:
+        cr.set_source_rgb(*bg)
+        cr.paint()
+    iw, ih = img.get_width(), img.get_height()
+    k = (min if mode == "fit" else max)(w / iw, h / ih)
+    cr.translate(x + (w - iw * k) * align[0], y + (h - ih * k) * align[1])
     cr.scale(k, k)
     cr.set_source_surface(img, 0, 0)
-    cr.get_source().set_filter(cairo.FILTER_GOOD)
+    cr.get_source().set_filter(cairo.FILTER_BEST)
     cr.paint()
     cr.restore()
 
 
-def cover(out, num, title, accent, tagline, features, stack, visual, vlabel):
-    W, H = 1600, 760
-    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
-    cr = cairo.Context(s)
-    background(cr, W, H)
-    hud_corners(cr, W, H)
-    text(cr, 160, 26, f"KONZUMIK  //  PROJECT {num:02d}", 13, MUTED, spacing=3, weight="Medium")
-    tw, _ = text(cr, W - 330, 26, "STATUS", 13, MUTED, spacing=3, weight="Medium")
-    cr.arc(W - 330 + tw + 18, 35, 4, 0, 2 * math.pi)
-    cr.set_source_rgb(*CYAN)
-    cr.fill()
-    text(cr, W - 330 + tw + 30, 26, "ONLINE", 13, CYAN, spacing=3, weight="Medium")
+def image_in_shape(cr, img, shape, x, y, size, rotate=0.0):
+    m3.shape_path(cr, shape, x, y, size, rotate)
+    cr.save()
+    cr.clip()
+    iw, ih = img.get_width(), img.get_height()
+    k = max(size / iw, size / ih)
+    cr.translate(x + (size - iw * k) / 2, y + (size - ih * k) / 2)
+    cr.scale(k, k)
+    cr.set_source_surface(img, 0, 0)
+    cr.get_source().set_filter(cairo.FILTER_BEST)
+    cr.paint()
+    cr.restore()
 
-    vx, vy, vw, vh = 60, 110, 860, 580
-    frame(cr, vx, vy, vw, vh, vlabel)
-    visual(cr, vx, vy, vw, vh)
 
-    x = 980
-    tw, th = text(cr, x, 120, f"{title}<span color='{hexc(RED)}'>{accent}</span>", 74, TEXT, weight="Black")
-    cr.set_source_rgb(*RED)
-    cr.rectangle(x + 2, 120 + th + 6, 300, 1.5)
-    cr.fill()
-    cr.set_source_rgb(*CYAN)
-    cr.rectangle(x + 306, 120 + th + 6, 40, 1.5)
-    cr.fill()
-    y = 120 + th + 28
-    _, h1 = text(cr, x + 2, y, tagline, 21, TEXT, weight="Medium")
-    y += h1 + 30
-    for i, f in enumerate(features, 1):
-        text(cr, x + 2, y, f"{i:02d}", 15, RED, spacing=1, weight="SemiBold")
-        _, fh = text(cr, x + 44, y - 1, f, 17, TEXT)
-        y += max(fh, 22) + 14
-    text(cr, x + 2, H - 110, stack, 14, MUTED, spacing=2.5, weight="Medium")
-    cr.rectangle(x + 2, H - 70, 8, 8)
-    cr.set_source_rgb(*RED)
-    cr.fill()
-    text(cr, x + 18, H - 76, "BUILT WITH CLAUDE CODE", 13, MUTED, spacing=3, weight="Medium")
+def corner_color(img):
+    """The picture's own background (its top-left pixel), to pad a fitted screenshot seamlessly."""
+    data = img.get_data()
+    b, g, r = data[0], data[1], data[2]
+    return (r / 255, g / 255, b / 255)
+
+
+def png(path):
+    return cairo.ImageSurface.create_from_png(str(path))
+
+
+# ─────────────────────────────────────────────────────────────── the cover
+
+BULLETS = ["cookie9", "clover4", "sunny", "flower"]
+
+
+def cover(out, p, dark):
+    sc = m3.Scheme(p["seed"], dark)
+    s, cr = m3.surface(W, H)
+    cr.set_source_rgb(*sc.surface)
+    cr.paint()
+
+    # Expressive background: a big shape peeking out from behind the card, a small accent in the corner.
+    m3.shape_path(cr, p["shape"], -170, -190, 560, rotate=p.get("rotate", 12))
+    fill(cr, sc.secondary_container)
+    m3.shape_path(cr, p["accent"], W - 230, H - 160, 240, rotate=-8)
+    fill(cr, sc.tertiary_container)
+
+    # The project itself, in a large rounded card.
+    cx, cy, cw, ch = 48, 48, 944, H - 96
+    m3.rrect(cr, cx, cy, cw, ch, 48)
+    fill(cr, sc.surface_container_high)
+    p["visual"](cr, cx + 28, cy + 28, cw - 56, ch - 56, sc)
+
+    # Text column.
+    x, cwid = 1048, W - 1048 - 64
+    chip(cr, x, 72, p["kind"], sc, "tonal", icon="cookie12")
+    size = 116
+    while m3.measure(cr, p["name"], size, wght=760, rond=100, spacing=-2)[0] > cwid and size > 60:
+        size -= 2
+    _, th = m3.text(cr, x - 4, 140, p["name"], size, sc.on_surface, wght=760, rond=100, spacing=-2)
+    y = 140 + th + 6
+    _, h1 = m3.text(cr, x, y, p["tagline"], 28, sc.on_surface_variant, wght=430, rond=60, width=cwid,
+                    line_spacing=1.1)
+    y += h1 + 34
+    for i, f in enumerate(p["features"]):
+        m3.shape_path(cr, BULLETS[i % len(BULLETS)], x, y + 1, 30, rotate=i * 20)
+        fill(cr, sc.primary)
+        _, fh = m3.text(cr, x + 48, y, f, 22, sc.on_surface, wght=470, rond=40, width=cwid - 48)
+        y += max(fh, 32) + 14
+    items = [(t, "outlined", None) for t in p["stack"]] + [("Built with Claude Code", "tertiary", "soft_burst")]
+    rows, cx_, need = 1, 0, 0
+    for label, _, icon in items:  # how many rows the chips take, to pin them to the bottom
+        w = m3.measure(cr, label, 19, wght=560, rond=100)[0] + 44 + (30 if icon else 0)
+        if cx_ and cx_ + w > cwid:
+            rows, cx_ = rows + 1, 0
+        cx_ += w + 10
+    need = rows * 48 + (rows - 1) * 10
+    chips(cr, x, H - 64 - need, items, sc, cwid)
     s.write_to_png(str(out))
     return s
 
 
-def img_visual(path, pad=18):
-    def draw(cr, x, y, w, h):
-        place(cr, cairo.ImageSurface.create_from_png(str(path)), x, y, w, h, pad)
+# ─────────────────────────────────────────────────────────────── per-project visuals
+
+def screenshot_visual(path, crop=None):
+    def draw(cr, x, y, w, h, sc):
+        img = png(path)
+        if crop:
+            sub = cairo.ImageSurface(cairo.FORMAT_ARGB32, crop[2], crop[3])
+            c2 = cairo.Context(sub)
+            c2.set_source_surface(img, -crop[0], -crop[1])
+            c2.paint()
+            img = sub
+        image_in(cr, img, x, y, w, h, 28, "fit", bg=corner_color(img))
+    return draw
+
+
+def soundpad_visual(shot):
+    """The real window (the list of sounds) and, under it, how sound reaches the virtual microphone."""
+    def draw(cr, x, y, w, h, sc):
+        img = png(shot)
+        sub = cairo.ImageSurface(cairo.FORMAT_ARGB32, 770, 318)
+        c2 = cairo.Context(sub)
+        c2.set_source_surface(img, 0, 0)
+        c2.paint()
+        top_h = w * 318 / 770
+        image_in(cr, sub, x, y, w, top_h, 28, "fit", bg=corner_color(sub))
+        fy = y + top_h + 26
+        fh = h - top_h - 26
+        m3.rrect(cr, x, fy, w, fh, 28)
+        fill(cr, sc.surface_container_highest)
+
+        def node(nx, ny, label, style, icon):
+            lw, lh = m3.measure(cr, label, 20, wght=600, rond=100)
+            bw = lw + 72
+            m3.rrect(cr, nx, ny, bw, 56, 28)
+            bg, fg = {"tonal": (sc.secondary_container, sc.on_secondary_container),
+                      "primary": (sc.primary, sc.on_primary),
+                      "tertiary": (sc.tertiary_container, sc.on_tertiary_container)}[style]
+            fill(cr, bg)
+            m3.shape_path(cr, icon, nx + 18, ny + 14, 28)
+            fill(cr, fg)
+            m3.text(cr, nx + 56, ny + (56 - lh) / 2, label, 20, fg, wght=600, rond=100)
+            return bw
+
+        cy = fy + fh / 2
+        mw = node(x + 26, cy - 70, "Your mic", "tonal", "pill")
+        sw = node(x + 26, cy + 14, "Sounds", "tonal", "sunny")
+        mx = x + 26 + max(mw, sw) + 70
+        vw = node(mx, cy - 28, "Soundpad Microphone", "primary", "cookie9")
+        ax = mx + vw + 56
+        node(ax, cy - 28, "Discord · games", "tertiary", "heart")
+        cr.set_source_rgb(*sc.outline)
+        cr.set_line_width(3)
+        for sy in (cy - 42, cy + 42):  # two lines merge into the virtual mic
+            cr.move_to(x + 26 + max(mw, sw) + 8, sy)
+            cr.curve_to(mx - 30, sy, mx - 40, cy, mx - 6, cy)
+            cr.stroke()
+        cr.move_to(mx + vw + 8, cy)
+        cr.line_to(ax - 10, cy)
+        cr.stroke()
+        for tip in (mx - 4, ax - 8):
+            cr.move_to(tip, cy)
+            cr.line_to(tip - 12, cy - 8)
+            cr.line_to(tip - 12, cy + 8)
+            cr.close_path()
+            fill(cr, sc.outline)
     return draw
 
 
 def coda_visual(sheet):
-    """Лист examples/snapshot: 2×2 панели 990×513 с отступами — раскладываем с подписями режимов."""
-    src = cairo.ImageSurface.create_from_png(str(sheet))
+    """examples/snapshot sheet: 2×2 panels 990×513 → four rounded tiles, each with its mode in a chip."""
     panels = [(10, 10), (1010, 10), (10, 543), (1010, 543)]
-    names = ["01 BARS", "02 MIRROR", "03 MOUNTAINS", "04 RING"]
+    names = ["Bars", "Mirror", "Mountains", "Ring"]
 
-    def draw(cr, x, y, w, h):
-        pw, ph = (w - 3 * 22) / 2, (h - 3 * 22 - 2 * 20) / 2
+    def draw(cr, x, y, w, h, sc):
+        src = png(sheet)
+        gap = 16
+        pw, ph = (w - gap) / 2, (h - gap) / 2
         for i, (sx, sy) in enumerate(panels):
-            cx = x + 22 + (i % 2) * (pw + 22)
-            cy = y + 22 + (i // 2) * (ph + 42)
-            k = min(pw / 990, ph / 513)
-            cr.save()
-            cr.rectangle(cx, cy, 990 * k, 513 * k)
-            cr.clip()
-            cr.translate(cx - sx * k, cy - sy * k)
-            cr.scale(k, k)
-            cr.set_source_surface(src, 0, 0)
-            cr.get_source().set_filter(cairo.FILTER_GOOD)
-            cr.paint()
-            cr.restore()
-            cr.rectangle(cx, cy, 990 * k, 513 * k)
-            cr.set_source_rgb(*RED_DIM)
-            cr.set_line_width(1)
-            cr.stroke()
-            text(cr, cx, cy + 513 * k + 6, names[i], 12, MUTED, spacing=2.5, weight="Medium")
+            tx, ty = x + (i % 2) * (pw + gap), y + (i // 2) * (ph + gap)
+            sub = cairo.ImageSurface(cairo.FORMAT_ARGB32, 990, 513)
+            c2 = cairo.Context(sub)
+            c2.set_source_surface(src, -sx, -sy)
+            c2.paint()
+            image_in(cr, sub, tx, ty, pw, ph, 24, "cover")
+            lw, lh = m3.measure(cr, names[i], 17, wght=600, rond=100)
+            m3.rrect(cr, tx + 14, ty + 14, lw + 32, 38, 19)
+            fill(cr, sc.surface_container_highest, 0.92)
+            m3.text(cr, tx + 30, ty + 14 + (38 - lh) / 2, names[i], 17, sc.on_surface, wght=600, rond=100)
     return draw
 
 
 def dotahelper_visual():
-    """Радар и панель подсказок — тем же кодом, что в игре (tools/preview.py dotahelper)."""
+    """Radar and hint panel, drawn by dotahelper's own preview code (tools/preview.py)."""
     root = HOME / "Документы" / "dotahelper"
     sys.path.insert(0, str(root / "tools"))
     sys.path.insert(0, str(root))
@@ -227,88 +272,214 @@ def dotahelper_visual():
     pv.clock[0] = 413
     pv.dh.state["match"] = pv._M()
 
-    def draw(cr, x, y, w, h):
-        size = 440
+    def draw(cr, x, y, w, h, sc):
+        m3.rrect(cr, x, y, w, h, 28)
+        fill(cr, (0.06, 0.07, 0.08))
+        size = 612
         pv.dh.args.radar = 2600
-        pv.draw_radar(cr, x + 26, y + (h - size) / 2, size)
+        pv.draw_radar(cr, x + 22, y + (h - size) / 2, size)
         cr.save()
-        cr.translate(x + 26 + size + 18, y + 200)
-        cr.scale(1.03, 1.03)
+        cr.translate(x + w - 392, y + h - 150)
+        cr.scale(1.42, 1.42)
         pv.draw_panel(cr, 0, 0)
         cr.restore()
     return draw
 
 
-def banner(out, covers):
-    W, H = 1600, 560
-    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, W, H)
-    cr = cairo.Context(s)
-    background(cr, W, H)
-    hud_corners(cr, W, H)
-    text(cr, 160, 26, "USER  //  KONZUMIK", 13, MUTED, spacing=3, weight="Medium")
-    tw, _ = text(cr, W - 330, 26, "STATUS", 13, MUTED, spacing=3, weight="Medium")
-    cr.arc(W - 330 + tw + 18, 35, 4, 0, 2 * math.pi)
-    cr.set_source_rgb(*CYAN)
-    cr.fill()
-    text(cr, W - 330 + tw + 30, 26, "ONLINE", 13, CYAN, spacing=3, weight="Medium")
-    _, th = text(cr, 90, 78, f"KON<span color='{hexc(RED)}'>ZUMIK</span>", 92, TEXT, weight="Black")
-    cr.set_source_rgb(*RED)
-    cr.rectangle(94, 78 + th + 4, 380, 1.5)
-    cr.fill()
-    cr.set_source_rgb(*CYAN)
-    cr.rectangle(480, 78 + th + 4, 46, 1.5)
-    cr.fill()
-    text(cr, 94, 78 + th + 22, "tools for my Linux desktop and the games I play", 22, TEXT, weight="Medium")
-    text(cr, 94, 78 + th + 58, "RUST · GO · PYTHON  —  FEDORA + HYPRLAND  —  BUILT WITH CLAUDE CODE", 14, MUTED,
-         spacing=2.5, weight="Medium")
-    tw_, th_ = 330, 156
-    gap = (W - 2 * 90 - 4 * tw_) / 3
-    for i, (name, img) in enumerate(covers):
-        x, y = 90 + i * (tw_ + gap), 340
-        chamfer(cr, x, y, tw_, th_, 12)
+def discord_visual():
+    """What friends see: a Discord profile card with the activity, and the member list line."""
+    blurple = (0x58 / 255, 0x65 / 255, 0xF2 / 255)
+    popout, card, text_c, muted = (0.137, 0.141, 0.157), (0.169, 0.176, 0.192), (0.95, 0.95, 0.96), (0.71, 0.73, 0.76)
+    green = (0.137, 0.647, 0.353)
+
+    def draw(cr, x, y, w, h, sc):
+        m3.rrect(cr, x, y, w, h, 28)
+        fill(cr, (0.118, 0.122, 0.133))
+        # Profile popout.
+        px, py, pw, ph = x + 36, y + 40, 488, h - 80
+        m3.rrect(cr, px, py, pw, ph, 20)
+        fill(cr, popout)
+        m3.rrect(cr, px, py, pw, 120, 20)
         cr.save()
-        cr.clip_preserve()
-        k = tw_ / img.get_width()
-        cr.translate(x, y + (th_ - img.get_height() * k) / 2)
-        cr.scale(k, k)
-        cr.set_source_surface(img, 0, 0)
-        cr.get_source().set_filter(cairo.FILTER_GOOD)
+        cr.clip()
+        g = cairo.LinearGradient(px, py, px + pw, py + 120)
+        g.add_color_stop_rgb(0, *blurple)
+        g.add_color_stop_rgb(1, 0.66, 0.36, 0.93)
+        cr.set_source(g)
         cr.paint()
         cr.restore()
-        cr.set_source_rgb(*(RED if i == 0 else RED_DIM))
-        cr.set_line_width(1.2)
-        cr.stroke()
-        text(cr, x, y + th_ + 10, f"{i + 1:02d}  {name.upper()}", 13, MUTED, spacing=2.5, weight="Medium")
+        cr.arc(px + 80, py + 128, 58, 0, 2 * math.pi)
+        fill(cr, popout)
+        m3.shape_path(cr, "cookie12", px + 30, py + 78, 100)
+        fill(cr, (0.85, 0.55, 0.6))
+        cr.arc(px + 112, py + 162, 16, 0, 2 * math.pi)
+        fill(cr, popout)
+        cr.arc(px + 112, py + 162, 10, 0, 2 * math.pi)
+        fill(cr, green)
+        m3.text(cr, px + 30, py + 196, "konzumik", 34, text_c, wght=720, rond=60)
+        m3.text(cr, px + 30, py + 242, "Listening to Ghost Mountain", 19, muted, wght=450)
+        # Activity.
+        ay = py + 296
+        m3.rrect(cr, px + 20, ay, pw - 40, 250, 14)
+        fill(cr, card)
+        m3.text(cr, px + 40, ay + 20, "Listening to Strawberry", 17, muted, wght=650)
+        m3.rrect(cr, px + 40, ay + 58, 120, 120, 12)
+        cr.save()
+        cr.clip()
+        g = cairo.LinearGradient(px + 40, ay + 58, px + 160, ay + 178)
+        g.add_color_stop_rgb(0, 0.25, 0.05, 0.12)
+        g.add_color_stop_rgb(1, 0.85, 0.2, 0.3)
+        cr.set_source(g)
+        cr.paint()
+        cr.restore()
+        m3.shape_path(cr, "sunny", px + 72, ay + 90, 56)
+        fill(cr, (1, 1, 1), 0.85)
+        m3.text(cr, px + 180, ay + 64, "VOORHEEZ", 22, (0.0, 0.66, 0.99), wght=700)
+        m3.text(cr, px + 180, ay + 96, "Ghost Mountain", 19, (0.0, 0.66, 0.99), wght=450)
+        m3.text(cr, px + 180, ay + 126, "on VOORHEEZ", 16, muted, wght=420)
+        bx, bw = px + 40, pw - 80
+        m3.rrect(cr, bx, ay + 200, bw, 6, 3)
+        fill(cr, (0.31, 0.31, 0.35))
+        m3.rrect(cr, bx, ay + 200, bw * 0.42, 6, 3)
+        fill(cr, text_c)
+        m3.text(cr, bx, ay + 214, "1:05", 15, muted)
+        tw, _ = m3.measure(cr, "3:24", 15)
+        m3.text(cr, bx + bw - tw, ay + 214, "3:24", 15, muted)
+        # Member list and a Quick Settings tile on the right.
+        rx, rw = px + pw + 40, x + w - (px + pw + 40) - 40
+        m3.rrect(cr, rx, py, rw, 108, 18)
+        fill(cr, popout)
+        cr.arc(rx + 44, py + 54, 24, 0, 2 * math.pi)
+        fill(cr, (0.85, 0.55, 0.6))
+        cr.arc(rx + 61, py + 71, 9, 0, 2 * math.pi)
+        fill(cr, popout)
+        cr.arc(rx + 61, py + 71, 5.5, 0, 2 * math.pi)
+        fill(cr, green)
+        m3.text(cr, rx + 80, py + 28, "konzumik", 20, text_c, wght=650)
+        m3.text(cr, rx + 80, py + 57, "Listening to Ghost Mountain", 14, muted, wght=450)
+        ty = py + 140
+        m3.rrect(cr, rx, ty, rw, 96, 48)
+        fill(cr, sc.primary if not sc.dark else sc.primary_container)
+        fg = sc.on_primary if not sc.dark else sc.on_primary_container
+        m3.shape_path(cr, "cookie9", rx + 26, ty + 26, 44)
+        fill(cr, fg)
+        m3.text(cr, rx + 86, ty + 20, "Discord RPC", 21, fg, wght=650, rond=100)
+        m3.text(cr, rx + 86, ty + 50, "Music", 17, fg, wght=450, rond=100)
+        cy2 = ty + 128
+        for label, shape in (("Dota 2", "cookie4"), ("Sleeping", "ghostish"), ("Lo-fi", "flower")):
+            lw, lh = m3.measure(cr, label, 18, wght=560, rond=100)
+            m3.rrect(cr, rx, cy2, lw + 80, 48, 24)
+            fill(cr, sc.secondary_container)
+            m3.shape_path(cr, shape, rx + 18, cy2 + 12, 24)
+            fill(cr, sc.on_secondary_container)
+            m3.text(cr, rx + 54, cy2 + (48 - lh) / 2, label, 18, sc.on_secondary_container, wght=560, rond=100)
+            cy2 += 60
+    return draw
+
+
+# ─────────────────────────────────────────────────────────────── projects
+
+def projects(mat):
+    return [
+        dict(slug="discord-rpc-android", name="discord rpc", seed="#5865F2", kind="Android app",
+             shape="cookie12", accent="clover4",
+             tagline="Discord Rich Presence from your phone, music included",
+             features=["custom activity, buttons and presets", "the track you play, with cover and links",
+                       "live preview of what friends will see", "tile in Quick Settings, back after reboot"],
+             stack=["Kotlin", "Jetpack Compose"], visual=discord_visual()),
+        dict(slug="dotahelper", name="dotahelper", seed="#C23B22", kind="Dota 2 overlay",
+             shape="sunny", accent="cookie6",
+             tagline="tells you where to farm next, when to stack and when to pull",
+             features=["farm route by gold per second", "ground paths around every tree",
+                       "stacks · double stacks · pulls", "idle watch · post-match report"],
+             stack=["Python", "GTK 4", "Game State Integration"], visual=dotahelper_visual()),
+        dict(slug="coda", name="coda", seed="#A04BD6", kind="Terminal visualizer",
+             shape="flower", accent="pill", rotate=0,
+             tagline="a terminal spectrum in the colors of the album art",
+             features=["live system audio via PipeWire", "palette from the cover, k-means in OKLab",
+                       "smooth color blends between tracks", "4 modes · 90 fps · no tearing"],
+             stack=["Rust", "Kitty", "MPRIS"], visual=coda_visual(mat / "coda_sheet.png")),
+        dict(slug="speedo", name="speedo", seed="#00A3A0", kind="Terminal app",
+             shape="soft_burst", accent="cookie9",
+             tagline="internet speed test for the terminal",
+             features=["speedometer gauge and big digits", "live graph · ratings for games and calls",
+                       "speedtest.net servers · 8 connections", "one Go binary, standard library only"],
+             stack=["Go", "Ookla servers"], visual=screenshot_visual(mat / "speedo.png")),
+        dict(slug="soundpad-linux", name="soundpad", seed="#E8891C", kind="Linux app",
+             shape="clover8", accent="arch",
+             tagline="native soundboard and voice changer for Linux",
+             features=["sounds into a virtual mic for Discord and games", "voice effects + RNNoise",
+                       "global hotkeys · instant replay", "imports Soundpad .spl lists"],
+             stack=["Rust", "PipeWire", "egui"],
+             visual=soundpad_visual(mat / "soundpad.png")),
+    ]
+
+
+# ─────────────────────────────────────────────────────────────── profile banner
+
+# Which part of each cover goes into which shape on the banner: (slug, shape, crop x, y, w, h on the
+# cover, banner x, y, size, rotation). A "capsule" is a plain full-rounded rectangle (w × size·0.42).
+CLUSTER = [
+    ("coda", "cookie12", (592, 412, 308, 308), 862, 46, 256, 0),
+    ("dotahelper", "arch", (96, 92, 616, 616), 1136, 30, 262, 0),
+    ("speedo", "clover4", (110, 200, 330, 330), 1408, 92, 172, 0),
+    ("discord-rpc-android", "sunny", (112, 150, 488, 488), 886, 330, 262, 0),
+    ("soundpad-linux", "capsule", (150, 470, 700, 290), 1176, 382, 372, 0),
+]
+
+
+def crop(surface, x, y, w, h):
+    sub = cairo.ImageSurface(cairo.FORMAT_ARGB32, w, h)
+    c2 = cairo.Context(sub)
+    c2.set_source_surface(surface, -x, -y)
+    c2.paint()
+    return sub
+
+
+def banner(out, covers, dark):
+    BW, BH = 1600, 640
+    sc = m3.Scheme("#E8364A", dark)
+    s, cr = m3.surface(BW, BH)
+    cr.set_source_rgb(*sc.surface)
+    cr.paint()
+    # One big tonal shape holds the cluster together.
+    m3.shape_path(cr, "cookie9", 900, -120, 800, rotate=10)
+    fill(cr, sc.secondary_container)
+
+    m3.text(cr, 84, 92, "konzumik", 168, sc.on_surface, wght=780, rond=100, spacing=-4)
+    m3.text(cr, 90, 304, "tools for my Linux desktop, my phone\nand the games I play", 34, sc.on_surface_variant,
+            wght=430, rond=60, line_spacing=1.05)
+    chips(cr, 90, 436, [("Fedora + Hyprland", "tonal", "clover4"), ("Rust · Go · Python · Kotlin", "outlined", None),
+                        ("Built with Claude Code", "tertiary", "soft_burst")], sc, 720)
+
+    for slug, shape, box, x, y, size, rot in CLUSTER:
+        img = crop(covers[slug], *box)
+        if shape == "capsule":
+            w, h = size, size * 0.42
+            m3.rrect(cr, x - 8, y - 8, w + 16, h + 16, (h + 16) / 2)
+            fill(cr, sc.surface)
+            image_in(cr, img, x, y, w, h, h / 2, "cover")
+        else:
+            m3.shape_path(cr, shape, x - 8, y - 8, size + 16, rot)
+            fill(cr, sc.surface)
+            image_in_shape(cr, img, shape, x, y, size, rot)
     s.write_to_png(str(out))
 
 
-def main(mat, out):
+def main(mat, out, only=None):
     mat, out = pathlib.Path(mat), pathlib.Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    made = []
-    made.append(("dotahelper", cover(
-        out / "dotahelper.png", 1, "DOTA", "HELPER", "Dota 2 overlay that tells you where to farm next",
-        ["farm route by gold per second", "ground paths around every tree", "stacks · double stacks · pulls",
-         "idle watch · post-match report"],
-        "PYTHON · GTK 4 · WAYLAND · GAME STATE INTEGRATION", dotahelper_visual(), "LIVE  //  RADAR")))
-    made.append(("coda", cover(
-        out / "coda.png", 2, "CO", "DA", "a terminal spectrum in the colors of the album art",
-        ["live system audio via PipeWire", "palette from the cover, k-means in OKLab",
-         "smooth color blends between tracks", "4 modes · 90 fps · no tearing"],
-        "RUST · KITTY · MPRIS · PIPEWIRE", coda_visual(mat / "coda_sheet.png"), "MODES  //  1–4")))
-    made.append(("speedo", cover(
-        out / "speedo.png", 3, "SPEE", "DO", "internet speed test for the terminal",
-        ["speedometer gauge and big digits", "live graph · ratings for games and calls",
-         "speedtest.net servers · 8 connections", "one Go binary, standard library only"],
-        "GO · TERMINAL · OOKLA", img_visual(mat / "speedo.png"), "DEMO  //  SIMULATED DATA")))
-    made.append(("soundpad", cover(
-        out / "soundpad.png", 4, "SOUND", "PAD", "native soundboard and voice changer for Linux",
-        ["sounds into a virtual mic for Discord and games", "voice effects + RNNoise noise suppression",
-         "global hotkeys · instant replay", "imports Soundpad .spl lists"],
-        "RUST · PIPEWIRE / PULSEAUDIO · WAYLAND + X11", img_visual(mat / "soundpad.png", 22), "APP  //  SOUNDS TAB")))
-    banner(out / "banner.png", [(n, s) for n, s in made])
-    print("готово:", ", ".join(str(out / f"{n}.png") for n, _ in made), out / "banner.png")
+    made = {True: {}, False: {}}
+    for p in projects(mat):
+        if only and p["slug"] not in only and "banner" not in only:
+            continue
+        for dark in (False, True):
+            made[dark][p["slug"]] = cover(out / f"{p['slug']}-{'dark' if dark else 'light'}.png", p, dark)
+    if not only or "banner" in only:
+        for dark in (False, True):
+            banner(out / f"banner-{'dark' if dark else 'light'}.png", made[dark], dark)
+    print("готово:", out)
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    main(sys.argv[1], sys.argv[2], set(sys.argv[3:]) or None)
