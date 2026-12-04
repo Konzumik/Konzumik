@@ -418,14 +418,27 @@ def moe_row(cr, digits, time, x, y, height, colon=True):
     if colon:
         parts.insert(2, moe_colon(th))
     for img in parts:
+        w0, h0 = img.get_width(), img.get_height()
+        if k > 1 and abs(k - round(k)) > 1e-6:
+            # a fractional enlargement: whole-factor nearest first, then a smooth step down, so pixels stay even
+            n = math.ceil(k)
+            big = cairo.ImageSurface(cairo.FORMAT_ARGB32, w0 * n, h0 * n)
+            c2 = cairo.Context(big)
+            c2.scale(n, n)
+            c2.set_source_surface(img, 0, 0)
+            c2.get_source().set_filter(cairo.FILTER_NEAREST)
+            c2.paint()
+            src, ks = big, k / n
+        else:
+            src, ks = img, k
         cr.save()
-        cr.translate(cx, y + height - img.get_height() * k)
-        cr.scale(k, k)
-        cr.set_source_surface(img, 0, 0)
-        cr.get_source().set_filter(cairo.FILTER_NEAREST if k >= 1 else cairo.FILTER_GOOD)
+        cr.translate(cx, y + height - h0 * k)
+        cr.scale(ks, ks)
+        cr.set_source_surface(src, 0, 0)
+        cr.get_source().set_filter(cairo.FILTER_NEAREST if ks >= 1 else cairo.FILTER_GOOD)
         cr.paint()
         cr.restore()
-        cx += img.get_width() * k
+        cx += w0 * k
     return cx - x
 
 
@@ -455,10 +468,10 @@ def moe_icon(cr, x, y, size):
 
 def moeclock_visual():
     """A phone with the widget on its home screen, and the theme picker next to it."""
-    main = moe_digits("original-new")
-    tiles = [("original-new", main), ("nixietube-1", moe_digits("nixietube-1")),
-             ("minecraft", moe_digits("minecraft")), ("capoo-1", moe_digits("capoo-1")),
-             ("normal-2", moe_digits("normal-2")), ("kasuterura-1", moe_digits("kasuterura-1"))]
+    # konzumik's own setup: booru-lewd (first frames, the girls just hold the signs) and its pixel family
+    main = moe_digits("booru-lewd")
+    tiles = [(name, main if name == "booru-lewd" else moe_digits(name)) for name in
+             ("booru-lewd", "original-new", "gelbooru", "moebooru", "green", "booru-lisu")]
 
     def draw(cr, x, y, w, h, sc):
         m3.rrect(cr, x, y, w, h, 28)
@@ -566,7 +579,7 @@ def projects(mat):
         dict(slug="moeclock", name="moe clock", seed="#D94B7B", kind="Android widget",
              shape="cookie9", accent="heart", rotate=8,
              tagline="a clock widget in Moe-Counter digits",
-             features=["58 digit themes, animated ones play", "two themes, a tap on the widget switches",
+             features=["28 anime-girl themes, animated ones play", "two themes, a tap on the widget switches",
                        "Material 3 Expressive app, dynamic colour", "lock screen and AOD via a Magisk module"],
              stack=["Kotlin", "Jetpack Compose", "App widget"], visual=moeclock_visual()),
         dict(slug="dotahelper", name="dotahelper", seed="#C23B22", kind="Dota 2 overlay",

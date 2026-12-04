@@ -70,7 +70,7 @@ Native soundboard for Linux: plays sounds into a virtual microphone for Discord 
 </picture></a>
 
 **[moeclock](https://github.com/Konzumik/moeclock)** · Kotlin<br>
-Android clock widget in Moe-Counter digits: 58 themes, animated ones play, a tap switches between two.
+Android clock widget in Moe-Counter digits: 28 anime-girl themes, animated ones play, a tap switches between two.
 Optional lock screen digits for Evolution X.
 </td>
 </tr>
@@ -107,8 +107,8 @@ Contributed to [Strawberry Music Player](https://github.com/strawberrymusicplaye
 - **[speedo](https://github.com/Konzumik/speedo)** — спидтест в терминале: спидометр, крупные цифры, живой график.
 - **[soundpad-linux](https://github.com/Konzumik/soundpad-linux)** — саундпад для Linux: звуки в виртуальный
   микрофон для Discord и игр, хоткеи.
-- **[moeclock](https://github.com/Konzumik/moeclock)** — виджет часов для Android цифрами Moe-Counter: 58 тем,
-  анимированные шевелятся, тап переключает две темы. По желанию — такие же цифры на экране блокировки Evolution X.
+- **[moeclock](https://github.com/Konzumik/moeclock)** — виджет часов для Android цифрами Moe-Counter: 28 тем с
+  аниме-девочками, анимированные шевелятся, тап переключает две темы. По желанию — такие же цифры на экране блокировки Evolution X.
 
 Всё здесь сделано вместе с [Claude Code](https://claude.com/claude-code) — ИИ-агентом Anthropic для
 программирования. Идея, как это должно выглядеть и ощущаться, проверка в деле и честность — на мне;
