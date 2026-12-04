@@ -7,8 +7,10 @@ Google Sans Flex with rounded terminals.
 
     LD_PRELOAD=/usr/lib64/libgtk4-layer-shell.so.0 python3 tools/covers.py <materials> <out>
 
-Materials: coda_sheet.png (coda's examples/snapshot sheet), speedo.png (last frame of speedo's
-docs/demo.gif), soundpad.png (soundpad-linux docs/screenshot.png). The dotahelper radar is drawn by
+Materials: coda_sheet.png (coda's examples/snapshot sheet, cover: Buckshot & fakemink — Fever),
+speedo.png (last frame of speedo's docs/demo.gif), soundpad.png (soundpad-linux docs/screenshot.png),
+voorheez.png (cover of Ghost Mountain — VOORHEEZ, for the Discord card). coda's seed is the cover's
+most colorful prominent color. The dotahelper radar is drawn by
 dotahelper's own tools/preview.py. Writes <name>-light.png / <name>-dark.png for every cover and
 banner-light.png / banner-dark.png.
 """
@@ -286,7 +288,7 @@ def dotahelper_visual():
     return draw
 
 
-def discord_visual():
+def discord_visual(cover_art):
     """What friends see: a Discord profile card with the activity, and the member list line."""
     blurple = (0x58 / 255, 0x65 / 255, 0xF2 / 255)
     popout, card, text_c, muted = (0.137, 0.141, 0.157), (0.169, 0.176, 0.192), (0.95, 0.95, 0.96), (0.71, 0.73, 0.76)
@@ -323,17 +325,7 @@ def discord_visual():
         m3.rrect(cr, px + 20, ay, pw - 40, 250, 14)
         fill(cr, card)
         m3.text(cr, px + 40, ay + 20, "Listening to Strawberry", 17, muted, wght=650)
-        m3.rrect(cr, px + 40, ay + 58, 120, 120, 12)
-        cr.save()
-        cr.clip()
-        g = cairo.LinearGradient(px + 40, ay + 58, px + 160, ay + 178)
-        g.add_color_stop_rgb(0, 0.25, 0.05, 0.12)
-        g.add_color_stop_rgb(1, 0.85, 0.2, 0.3)
-        cr.set_source(g)
-        cr.paint()
-        cr.restore()
-        m3.shape_path(cr, "sunny", px + 72, ay + 90, 56)
-        fill(cr, (1, 1, 1), 0.85)
+        image_in(cr, png(cover_art), px + 40, ay + 58, 120, 120, 12, "cover")
         m3.text(cr, px + 180, ay + 64, "VOORHEEZ", 22, (0.0, 0.66, 0.99), wght=700)
         m3.text(cr, px + 180, ay + 96, "Ghost Mountain", 19, (0.0, 0.66, 0.99), wght=450)
         m3.text(cr, px + 180, ay + 126, "on VOORHEEZ", 16, muted, wght=420)
@@ -386,14 +378,14 @@ def projects(mat):
              tagline="Discord Rich Presence from your phone, music included",
              features=["custom activity, buttons and presets", "the track you play, with cover and links",
                        "live preview of what friends will see", "tile in Quick Settings, back after reboot"],
-             stack=["Kotlin", "Jetpack Compose"], visual=discord_visual()),
+             stack=["Kotlin", "Jetpack Compose"], visual=discord_visual(mat / "voorheez.png")),
         dict(slug="dotahelper", name="dotahelper", seed="#C23B22", kind="Dota 2 overlay",
              shape="sunny", accent="cookie6",
              tagline="tells you where to farm next, when to stack and when to pull",
              features=["farm route by gold per second", "ground paths around every tree",
                        "stacks · double stacks · pulls", "idle watch · post-match report"],
              stack=["Python", "GTK 4", "Game State Integration"], visual=dotahelper_visual()),
-        dict(slug="coda", name="coda", seed="#A04BD6", kind="Terminal visualizer",
+        dict(slug="coda", name="coda", seed="#621D59", kind="Terminal visualizer",
              shape="flower", accent="pill", rotate=0,
              tagline="a terminal spectrum in the colors of the album art",
              features=["live system audio via PipeWire", "palette from the cover, k-means in OKLab",
