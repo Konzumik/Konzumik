@@ -108,6 +108,28 @@ A quiet fan curve for Dell PowerEdge servers in a homelab, over local IPMI. Dell
 takes over as soon as anything gets hot.
 </td>
 <td width="50%" valign="top">
+<a href="https://github.com/Konzumik/mobile-strawberry"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Konzumik/mobile-strawberry/HEAD/docs/hero-dark.png">
+  <img src="https://raw.githubusercontent.com/Konzumik/mobile-strawberry/HEAD/docs/hero-light.png" alt="mobile-strawberry">
+</picture></a>
+
+**[mobile-strawberry](https://github.com/Konzumik/mobile-strawberry)** · Kotlin<br>
+Android music player that looks like Strawberry Music Player and takes playlists, tags, play counts
+and lyrics from Strawberry on the PC. With the coda visualizer and widgets. Unofficial, made with love for Strawberry.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="https://github.com/Konzumik/strawberry-remote"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Konzumik/strawberry-remote/HEAD/docs/hero-dark.png">
+  <img src="https://raw.githubusercontent.com/Konzumik/strawberry-remote/HEAD/docs/hero-light.png" alt="strawberry-remote">
+</picture></a>
+
+**[strawberry-remote](https://github.com/Konzumik/strawberry-remote)** · Kotlin · Python<br>
+Android remote for Strawberry on a Linux PC: now playing with the cover, every playlist with search,
+a headphones ↔ speaker switch. Phones get in only after you allow them on the PC. Unofficial.
+</td>
+<td width="50%" valign="top">
 </td>
 </tr>
 </table>

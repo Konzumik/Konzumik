@@ -568,6 +568,21 @@ def moeclock_visual():
 
 # ─────────────────────────────────────────────────────────────── projects
 
+def phones_visual(shots):
+    """Real phone screenshots side by side (status bar cropped off), each as a rounded screen."""
+    def draw(cr, x, y, w, h, sc):
+        imgs = [png(s) for s in shots]
+        gap = 36
+        k = min(h / imgs[0].get_height(), (w - gap * (len(imgs) - 1)) / sum(i.get_width() for i in imgs))
+        total = sum(i.get_width() for i in imgs) * k + gap * (len(imgs) - 1)
+        px = x + (w - total) / 2
+        for img in imgs:
+            bw, bh = img.get_width() * k, img.get_height() * k
+            image_in(cr, img, px, y, bw, bh, 30, "fit")
+            px += bw + gap
+    return draw
+
+
 def phonecam_visual(shot):
     """The real window (rendered by GTK in a headless weston), its top and bottom halves side by side."""
     def draw(cr, x, y, w, h, sc):
@@ -673,6 +688,20 @@ def projects(mat):
              features=["lens, resolution, up to 240 fps, zoom, flashlight", "settings change live, scrcpy restarts itself",
                        "reconnects by itself over Wi‑Fi", "tells you which app holds the camera"],
              stack=["Python", "GTK 4 · libadwaita", "scrcpy"], visual=phonecam_visual(mat / "phonecam.png")),
+        dict(slug="mobile-strawberry", name="mobile strawberry", seed="#D2202F", kind="Android app",
+             shape="puffy_diamond", accent="heart", rotate=8,
+             tagline="an Android player that looks like Strawberry",
+             features=["playlists, tags, play counts from Strawberry", "Strawberry's look, its icons and its strawberry",
+                       "coda visualizer, synced lyrics", "widgets · picks up where you left off"],
+             stack=["Kotlin", "Jetpack Compose", "Media3"],
+             visual=phones_visual([mat / "ms2.png", mat / "ms1.png"])),
+        dict(slug="strawberry-remote", name="strawberry remote", seed="#00C2D1", kind="Android app",
+             shape="bun", accent="cookie4", rotate=0,
+             tagline="a phone remote for Strawberry on your Linux PC",
+             features=["now playing with the cover, seek, volume", "every playlist, search across all of them",
+                       "headphones ↔ speaker switch", "pairing confirmed on the PC"],
+             stack=["Kotlin", "Jetpack Compose", "Python", "MPRIS"],
+             visual=phones_visual([mat / "sr1.png", mat / "sr2.png"])),
         dict(slug="quietedge", name="quietedge", seed="#007DB8", kind="Homelab tool",
              shape="very_sunny", accent="diamond", rotate=0,
              tagline="a quiet fan curve for Dell PowerEdge",
