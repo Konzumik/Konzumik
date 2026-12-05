@@ -130,6 +130,14 @@ Android remote for Strawberry on a Linux PC: now playing with the cover, every p
 a headphones ↔ speaker switch. Phones get in only after you allow them on the PC. Unofficial.
 </td>
 <td width="50%" valign="top">
+<a href="https://github.com/Konzumik/vxe-ctl"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Konzumik/vxe-ctl/HEAD/docs/hero-dark.png">
+  <img src="https://raw.githubusercontent.com/Konzumik/vxe-ctl/HEAD/docs/hero-light.png" alt="vxe-ctl">
+</picture></a>
+
+**[vxe-ctl](https://github.com/Konzumik/vxe-ctl)** · Rust<br>
+VXE and ATK mice on Linux: DPI stages, buttons and sensor settings in a terminal window or as commands,
+plus battery notifications. Writes only what changed. Unofficial.
 </td>
 </tr>
 </table>
