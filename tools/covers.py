@@ -568,8 +568,117 @@ def moeclock_visual():
 
 # ─────────────────────────────────────────────────────────────── projects
 
+def phonecam_visual(shot):
+    """The real window (rendered by GTK in a headless weston), its top and bottom halves side by side."""
+    def draw(cr, x, y, w, h, sc):
+        img = png(shot)
+        iw, ih = img.get_width(), img.get_height()
+        cut = round(ih * 0.557)  # right above the «Картинка» section
+        end = round(ih * 0.936)  # under the log row; the window is empty below it
+        gap = 24
+        colw = (w - gap) / 2
+        for i, (top, part_h) in enumerate(((0, cut), (cut, end - cut))):
+            part = cairo.ImageSurface(cairo.FORMAT_ARGB32, iw, part_h)
+            c2 = cairo.Context(part)
+            c2.set_source_surface(img, 0, -top)
+            c2.paint()
+            k = min(colw / iw, h / part_h)
+            bw, bh = iw * k, part_h * k
+            image_in(cr, part, x + i * (colw + gap) + (colw - bw) / 2, y, bw, bh, 28, "fit")
+    return draw
+
+
+def quietedge_visual(curve=((50, 10), (65, 30), (72, 45)), auto_above=75, idle=(42, 10)):
+    """The fan curve itself: CPU °C → fan %, with the zone where Dell's automatic mode takes over."""
+    def pct(t):
+        if t <= curve[0][0]:
+            return curve[0][1]
+        for (t1, p1), (t2, p2) in zip(curve, curve[1:]):
+            if t <= t2:
+                return p1 + (p2 - p1) * (t - t1) / (t2 - t1)
+        return curve[-1][1]
+
+    def draw(cr, x, y, w, h, sc):
+        m3.rrect(cr, x, y, w, h, 28)
+        fill(cr, sc.surface_container_lowest)
+        m3.text(cr, x + 36, y + 30, "fan speed", 24, sc.on_surface, wght=640, rond=100)
+        m3.text(cr, x + 36, y + 62, "from CPU temperature", 20, sc.on_surface_variant, wght=430, rond=60)
+
+        # Plot area.
+        t0, t1, p0, p1 = 30, 85, 0, 70
+        px, py, pw, ph = x + 96, y + 128, w - 140, h - 216
+        X = lambda t: px + (t - t0) / (t1 - t0) * pw  # noqa: E731
+        Y = lambda p: py + ph - (p - p0) / (p1 - p0) * ph  # noqa: E731
+
+        # Dell's zone on the right.
+        m3.rrect(cr, X(auto_above), py - 8, px + pw - X(auto_above) + 8, ph + 16, 22)
+        fill(cr, sc.tertiary_container)
+        lw, _ = m3.measure(cr, "Dell auto", 22, wght=640, rond=100)
+        m3.text(cr, X(auto_above) + (px + pw - X(auto_above) - lw) / 2 + 4, py + 18, "Dell auto", 22,
+                sc.on_tertiary_container, wght=640, rond=100)
+
+        # Grid and labels.
+        cr.set_line_width(2)
+        for p in (0, 20, 40, 60):
+            cr.move_to(px, Y(p))
+            cr.line_to(X(auto_above) - 12, Y(p))
+            cr.set_source_rgba(*sc.outline_variant, 0.9)
+            cr.stroke()
+            m3.text(cr, px - 64, Y(p) - 13, f"{p} %", 19, sc.on_surface_variant, wght=500, rond=60)
+        for t in (30, 40, 50, 60, 70, 80):
+            m3.text(cr, X(t) - 20, py + ph + 20, f"{t}°", 19, sc.on_surface_variant, wght=500, rond=60)
+
+        # Area under the curve, then the curve itself.
+        ts = [t0 + i * 0.5 for i in range(int((auto_above - t0) * 2) + 1)]
+        cr.move_to(X(t0), Y(0))
+        for t in ts:
+            cr.line_to(X(t), Y(pct(t)))
+        cr.line_to(X(auto_above), Y(0))
+        cr.close_path()
+        fill(cr, sc.primary_container, 0.8)
+        cr.set_line_width(9)
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        cr.set_line_join(cairo.LINE_JOIN_ROUND)
+        for i, t in enumerate(ts):
+            (cr.move_to if i == 0 else cr.line_to)(X(t), Y(pct(t)))
+        cr.set_source_rgb(*sc.primary)
+        cr.stroke()
+
+        # Idle point, as on the R730xd.
+        it, ip = idle
+        m3.shape_path(cr, "cookie9", X(it) - 26, Y(ip) - 26, 52, rotate=10)
+        fill(cr, sc.primary)
+        cr.arc(X(it), Y(ip), 9, 0, 2 * math.pi)
+        fill(cr, sc.on_primary)
+        cr.set_line_width(3)
+        cr.move_to(X(it), Y(ip) - 26)
+        cr.line_to(X(it), Y(ip) - 150)
+        cr.set_source_rgb(*sc.primary)
+        cr.stroke()
+        chip(cr, X(it) - 40, Y(ip) - 198, f"idle {it}° → {ip} % · ~3300 RPM", sc, "primary", size=19)
+    return draw
+
+
 def projects(mat):
     return [
+        dict(slug="zet", name="zet", seed="#1F5FBF", kind="Terminal app",
+             shape="pentagon", accent="pill", rotate=6,
+             tagline="Zagreb trams live in the terminal",
+             features=["the tram network in your terminal theme", "big countdown to the next tram at your stop",
+                       "new low-floor tram or an old one with steps", "metro-style line strips · live updates"],
+             stack=["Go", "GTFS-realtime", "Kitty graphics"], visual=screenshot_visual(mat / "zet.png")),
+        dict(slug="phonecam", name="phonecam", seed="#3DDC84", kind="Linux app",
+             shape="cookie7", accent="circle",
+             tagline="your Android phone's camera as a Linux webcam",
+             features=["lens, resolution, up to 240 fps, zoom, flashlight", "settings change live, scrcpy restarts itself",
+                       "reconnects by itself over Wi‑Fi", "tells you which app holds the camera"],
+             stack=["Python", "GTK 4 · libadwaita", "scrcpy"], visual=phonecam_visual(mat / "phonecam.png")),
+        dict(slug="quietedge", name="quietedge", seed="#007DB8", kind="Homelab tool",
+             shape="very_sunny", accent="diamond", rotate=0,
+             tagline="a quiet fan curve for Dell PowerEdge",
+             features=["fan speed from CPU temperature", "Dell takes over when anything gets hot",
+                       "local IPMI: no network, no password", "~3300 RPM at idle instead of ~4100"],
+             stack=["Python", "IPMI", "systemd"], visual=quietedge_visual()),
         dict(slug="discord-rpc-android", name="discord rpc", seed="#5865F2", kind="Android app",
              shape="cookie12", accent="clover4",
              tagline="Discord Rich Presence from your phone, music included",

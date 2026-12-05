@@ -74,6 +74,42 @@ Android clock widget in Moe-Counter digits: 28 anime-girl themes, animated ones 
 Optional lock screen digits for Evolution X.
 </td>
 </tr>
+<tr>
+<td width="50%" valign="top">
+<a href="https://github.com/Konzumik/zet"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Konzumik/zet/HEAD/docs/hero-dark.png">
+  <img src="https://raw.githubusercontent.com/Konzumik/zet/HEAD/docs/hero-light.png" alt="zet">
+</picture></a>
+
+**[zet](https://github.com/Konzumik/zet)** · Go<br>
+Zagreb trams live in the terminal: the tram network with every tram of your lines, a big countdown to the next
+one at your stop and metro-style line strips. ZET's open GTFS data.
+</td>
+<td width="50%" valign="top">
+<a href="https://github.com/Konzumik/phonecam"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Konzumik/phonecam/HEAD/docs/hero-dark.png">
+  <img src="https://raw.githubusercontent.com/Konzumik/phonecam/HEAD/docs/hero-light.png" alt="phonecam">
+</picture></a>
+
+**[phonecam](https://github.com/Konzumik/phonecam)** · Python<br>
+Your Android phone's camera as a Linux webcam for Discord, OBS and browsers: a GTK control panel over
+scrcpy and v4l2loopback, with live settings and auto-reconnect.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="https://github.com/Konzumik/quietedge"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Konzumik/quietedge/HEAD/docs/hero-dark.png">
+  <img src="https://raw.githubusercontent.com/Konzumik/quietedge/HEAD/docs/hero-light.png" alt="quietedge">
+</picture></a>
+
+**[quietedge](https://github.com/Konzumik/quietedge)** · Python<br>
+A quiet fan curve for Dell PowerEdge servers in a homelab, over local IPMI. Dell's automatic mode
+takes over as soon as anything gets hot.
+</td>
+<td width="50%" valign="top">
+</td>
+</tr>
 </table>
 
 ## How I build
